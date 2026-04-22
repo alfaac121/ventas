@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seguidor de Ventas - Premium Dashboard</title>
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- CSS -->
+    <link rel="stylesheet" href="style.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- SheetJS (xlsx) -->
+    <script src="https://cdn.sheetjs.com/xlsx-latest/package/dist/xlsx.full.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar Navigation -->
+        <nav class="sidebar">
+            <div class="logo">
+                <i data-lucide="trending-up" class="logo-icon"></i>
+                <span>SalesTrack</span>
+            </div>
+            <ul class="nav-links">
+                <li class="active" data-view="dashboard">
+                    <i data-lucide="layout-dashboard"></i>
+                    <span>Dashboard</span>
+                </li>
+                <li data-view="sales">
+                    <i data-lucide="shopping-bag"></i>
+                    <span>Ventas</span>
+                </li>
+                <li data-view="debtors">
+                    <i data-lucide="users"></i>
+                    <span>Deudores</span>
+                </li>
+            </ul>
+            <div class="sidebar-footer">
+                <button id="export-btn" class="btn btn-secondary">
+                    <i data-lucide="download"></i>
+                    <span>Exportar Excel</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="content">
+            <header class="top-header">
+                <div class="header-info">
+                    <h1 id="view-title">Dashboard</h1>
+                    <p id="current-date">Cargando fecha...</p>
+                </div>
+                <div class="header-actions">
+                    <button id="add-sale-btn" class="btn btn-primary">
+                        <i data-lucide="plus"></i>
+                        <span>Nueva Venta</span>
+                    </button>
+                </div>
+            </header>
+
+            <!-- Dashboard View -->
+            <section id="dashboard-view" class="view active">
+                <div class="stats-grid">
+                    <div class="stat-card glass animate-slide-up">
+                        <div class="stat-header">
+                            <span class="stat-label">Ventas Totales</span>
+                            <i data-lucide="dollar-sign" class="icon-primary"></i>
+                        </div>
+                        <h2 id="total-sales">$0</h2>
+                        <span class="stat-trend trend-up">
+                            <i data-lucide="arrow-up-right"></i> 12% Este mes
+                        </span>
+                    </div>
+                    <div class="stat-card glass animate-slide-up" style="animation-delay: 0.1s;">
+                        <div class="stat-header">
+                            <span class="stat-label">Pendiente</span>
+                            <i data-lucide="clock" class="icon-warning"></i>
+                        </div>
+                        <h2 id="total-pending">$0</h2>
+                        <span class="stat-trend trend-neutral">A cobrar</span>
+                    </div>
+                    <div class="stat-card glass animate-slide-up" style="animation-delay: 0.2s;">
+                        <div class="stat-header">
+                            <span class="stat-label">Abonado</span>
+                            <i data-lucide="credit-card" class="icon-info"></i>
+                        </div>
+                        <h2 id="total-paid">$0</h2>
+                        <span class="stat-trend trend-up">Pagado parcial</span>
+                    </div>
+                    <div class="stat-card glass animate-slide-up" style="animation-delay: 0.3s;">
+                        <div class="stat-header">
+                            <span class="stat-label">Clientes</span>
+                            <i data-lucide="users" class="icon-success"></i>
+                        </div>
+                        <h2 id="total-customers">0</h2>
+                        <span class="stat-trend trend-neutral">Activos</span>
+                    </div>
+                </div>
+
+                <div class="charts-container">
+                    <div class="chart-box glass animate-slide-up" style="animation-delay: 0.4s;">
+                        <h3>Estado de Pagos</h3>
+                        <canvas id="statusChart"></canvas>
+                    </div>
+                    <div class="chart-box glass animate-slide-up" style="animation-delay: 0.5s;">
+                        <h3>Ventas por Mes</h3>
+                        <canvas id="salesTrendsChart"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Sales Table View -->
+            <section id="sales-view" class="view">
+                <div class="table-container glass">
+                    <div class="table-header">
+                        <h2>Registro de Ventas</h2>
+                        <div class="table-filters">
+                            <input type="text" id="search-sales" placeholder="Buscar por cliente o producto...">
+                            <select id="filter-status">
+                                <option value="all">Todos los estados</option>
+                                <option value="pagado">Pagado</option>
+                                <option value="pendiente">Pendiente</option>
+                                <option value="abono">Abonado</option>
+                            </select>
+                        </div>
+                    </div>
+                    <table id="sales-table">
+                        <thead>
+                            <tr>
+                                <th>Cliente</th>
+                                <th>Producto</th>
+                                <th>Fecha Compra</th>
+                                <th>Costo</th>
+                                <th>Abono</th>
+                                <th>Pendiente</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="sales-body">
+                            <!-- Rows go here -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Debtors View -->
+            <section id="debtors-view" class="view">
+                <div class="table-container glass">
+                    <div class="table-header">
+                        <h2>Resumen por Deudores</h2>
+                        <div class="table-filters">
+                            <input type="text" id="search-debtors" placeholder="Buscar deudor...">
+                        </div>
+                    </div>
+                    <table id="debtors-table">
+                        <thead>
+                            <tr>
+                                <th>Cliente</th>
+                                <th>Total Comprado</th>
+                                <th>Total Abonado</th>
+                                <th>Total Pendiente</th>
+                                <th>Estado General</th>
+                            </tr>
+                        </thead>
+                        <tbody id="debtors-body">
+                            <!-- Debtors summary goes here -->
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+
+        <!-- Sale Modal -->
+        <div id="sale-modal" class="modal">
+            <div class="modal-content glass animate-zoom">
+                <div class="modal-header">
+                    <h2 id="modal-title">Agregar Nueva Venta</h2>
+                    <button class="close-modal">&times;</button>
+                </div>
+                <form id="sale-form">
+                    <div class="form-group">
+                        <label for="customer-name">Nombre del Cliente</label>
+                        <input type="text" id="customer-name" required placeholder="Ej. Juan Pérez">
+                    </div>
+                    <div class="form-group">
+                        <label for="product-name">Producto</label>
+                        <input type="text" id="product-name" required placeholder="Ej. Laptop HP">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="purchase-date">Fecha de Compra</label>
+                            <input type="date" id="purchase-date" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="payment-date">Fecha de Pago (Opcional)</label>
+                            <input type="date" id="payment-date">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="total-amount">Monto Total</label>
+                            <input type="number" id="total-amount" required min="0" step="0.01" placeholder="0.00">
+                        </div>
+                        <div class="form-group">
+                            <label for="paid-amount">Abono Inicial</label>
+                            <input type="number" id="paid-amount" required min="0" step="0.01" value="0.00">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="sale-status">Estado</label>
+                        <select id="sale-status">
+                            <option value="pendiente">Pendiente</option>
+                            <option value="abono">Abonado (Parcial)</option>
+                            <option value="pagado">Pagado (Completo)</option>
+                        </select>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary close-modal">Cancelar</button>
+                        <button type="submit" class="btn btn-primary">Guardar Venta</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="main.js"></script>
+</body>
+</html>
